@@ -43,6 +43,7 @@ class ValidatorConfig:
     concurrent_requests: int
     request_timeout: int
     use_online_validators: bool
+    max_errors_to_show: int
 
 class DatabaseManager:
     def __init__(self, db_path: str):
@@ -395,8 +396,9 @@ class PageValidator:
         logger.info(f"Валидация завершена. Обработано {total_urls} URL")
 
 class ReportGenerator:
-    def __init__(self, db_path: str):
-        self.db_manager = DatabaseManager(db_path)
+    def __init__(self, config: ValidatorConfig):
+        self.db_manager = DatabaseManager(config.database_path)
+        self.max_errors_to_show = config.max_errors_to_show
     
     def generate_html_report(self, output_file: str = 'validation_report.html'):
         """Генерация HTML отчета"""
@@ -628,7 +630,8 @@ def get_config() -> ValidatorConfig:
         headless_browser=os.getenv('HEADLESS_BROWSER', 'true').lower() == 'true',
         concurrent_requests=int(os.getenv('CONCURRENT_REQUESTS', '5')),
         request_timeout=int(os.getenv('REQUEST_TIMEOUT', '30')),
-        use_online_validators=os.getenv('USE_ONLINE_VALIDATORS', 'true').lower() == 'true'
+        use_online_validators=os.getenv('USE_ONLINE_VALIDATORS', 'true').lower() == 'true',
+        max_errors_to_show=int(os.getenv('MAX_ERRORS_TO_SHOW', '50'))
     )
 
 async def main():
@@ -642,8 +645,8 @@ async def main():
         # Запуск валидации
         await validator.run_validation()
         
-        # Генерация отчетов
-        report_generator = ReportGenerator(config.database_path)
+        # Генерация отчетов - ПРАВИЛЬНЫЙ вызов
+        report_generator = ReportGenerator(config)  # ← Просто передаем config
         report_generator.generate_html_report()
         report_generator.generate_markdown_report()
         
